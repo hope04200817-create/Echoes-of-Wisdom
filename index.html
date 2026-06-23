@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>与思想家对话</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;1,9..144,400;1,9..144,500&family=Source+Serif+4:ital,wght@0,400;0,500;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --void:#15130F;
+    --panel:#1C1914;
+    --hairline:#39342B;
+    --text:#ECE6D8;
+    --muted:#9C9486;
+    --accent:#B89B5E;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--void);color:var(--text);
+    font-family:'Source Serif 4', serif; height:100%;}
+  body{display:flex;flex-direction:column;min-height:100vh;}
+  .hidden{display:none !important;}
+
+  #selectView{
+    flex:1;display:flex;flex-direction:column;align-items:center;
+    padding:64px 24px 80px;
+  }
+  .select-head{text-align:center;margin-bottom:48px;}
+  .select-head .meta{
+    font-family:'JetBrains Mono', monospace;font-size:11px;letter-spacing:0.12em;
+    text-transform:uppercase;color:#B89B5E;margin-bottom:14px;
+  }
+  .select-head h1{
+    font-family:'Fraunces', serif;font-style:italic;font-weight:500;
+    font-size:clamp(28px,4vw,40px);margin:0 0 10px;
+  }
+  .select-head p{color:var(--muted);font-size:15px;max-width:480px;margin:0 auto;line-height:1.7;}
+
+  .card-grid{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:18px;
+    max-width:920px;width:100%;
+  }
+  @media (max-width:760px){ .card-grid{grid-template-columns:repeat(2,1fr);} }
+  @media (max-width:480px){ .card-grid{grid-template-columns:1fr;} }
+
+  .card{
+    background:var(--panel);border:1px solid var(--hairline);
+    padding:26px 20px;cursor:pointer;text-align:center;
+    transition:border-color 0.25s, transform 0.25s;
+    display:flex;flex-direction:column;align-items:center;
+  }
+  .card:hover{transform:translateY(-3px);}
+  .card .icon{width:52px;height:52px;margin-bottom:16px;}
+  .card .name{
+    font-family:'Fraunces', serif;font-style:italic;font-weight:500;
+    font-size:19px;margin-bottom:6px;
+  }
+  .card .role{
+    font-family:'JetBrains Mono', monospace;font-size:10px;letter-spacing:0.08em;
+    text-transform:uppercase;color:var(--muted);margin-bottom:12px;
+  }
+  .card .tagline{font-size:13px;color:var(--muted);line-height:1.6;font-style:italic;}
+
+  #chatView{flex:1;display:flex;flex-direction:column;}
+  .hero{
+    position:relative;padding:48px 24px 32px;text-align:center;
+    border-bottom:1px solid var(--hairline);
+    background:radial-gradient(ellipse at 50% -10%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 60%);
+  }
+  .back-link{
+    position:absolute;top:20px;left:20px;
+    font-family:'JetBrains Mono', monospace;font-size:11px;letter-spacing:0.06em;
+    color:var(--muted);text-decoration:none;cursor:pointer;
+    border:1px solid var(--hairline);padding:7px 12px;
+    transition:color 0.2s, border-color 0.2s;
+  }
+  .back-link:hover{color:var(--accent);border-color:var(--accent);}
+  .hero .icon-wrap{width:84px;height:84px;margin:0 auto 18px;}
+  .hero .meta{
+    font-family:'JetBrains Mono', monospace;font-size:11px;letter-spacing:0.12em;
+    text-transform:uppercase;color:var(--accent);margin-bottom:16px;
+  }
+  .hero h1{
+    font-family:'Fraunces', serif;font-style:italic;font-weight:500;
+    font-size:clamp(26px,4vw,38px);letter-spacing:0.3px;margin:0 0 8px;
+  }
+  .hero p.lede{max-width:520px;margin:0 auto;color:var(--muted);font-size:14.5px;line-height:1.75;}
+
+  .stage{flex:1;width:100%;max-width:720px;margin:0 auto;padding:36px 24px 140px;}
+  .empty-hint{
+    color:var(--muted);font-size:14px;line-height:1.9;
+    border-left:2px solid var(--hairline);padding-left:18px;font-style:italic;
+  }
+  .empty-hint button{
+    display:inline;background:none;border:none;color:var(--accent);
+    font-style:italic;font-family:'Source Serif 4',serif;font-size:14px;
+    text-decoration:underline;cursor:pointer;padding:0;
+  }
+
+  .msg{margin-bottom:34px;}
+  .msg .role{
+    font-family:'JetBrains Mono', monospace;font-size:10.5px;letter-spacing:0.1em;
+    text-transform:uppercase;color:var(--muted);margin-bottom:8px;
+    display:flex;align-items:center;gap:8px;
+  }
+  .msg.user .role{color:#6E8C90;}
+  .msg.sage .role{color:var(--accent);}
+  .msg .role .dot{width:5px;height:5px;border-radius:50%;background:currentColor;display:inline-block;}
+  .msg .body{font-size:16.5px;line-height:1.85;white-space:pre-wrap;}
+  .msg.sage .body{border-top:1px solid var(--hairline);padding-top:14px;}
+  .msg.user .body{color:#D9D2C2;}
+
+  .thinking{display:flex;gap:6px;padding-top:14px;border-top:1px solid var(--hairline);}
+  .thinking span{width:5px;height:5px;border-radius:50%;background:var(--accent);
+    animation:pulse 1.2s ease-in-out infinite;}
+  .thinking span:nth-child(2){animation-delay:0.2s;}
+  .thinking span:nth-child(3){animation-delay:0.4s;}
+  @keyframes pulse{0%,80%,100%{opacity:0.25;}40%{opacity:1;}}
+
+  .composer{
+    position:fixed;bottom:0;left:0;right:0;
+    background:linear-gradient(to top, var(--void) 60%, transparent);
+    padding:28px 24px 26px;
+  }
+  .composer-inner{
+    max-width:720px;margin:0 auto;display:flex;align-items:flex-end;gap:12px;
+    background:var(--panel);border:1px solid var(--hairline);
+    border-radius:2px;padding:12px 14px;
+  }
+  .composer-inner textarea{
+    flex:1;background:none;border:none;outline:none;resize:none;
+    color:var(--text);font-family:'Source Serif 4',serif;font-size:15px;
+    line-height:1.6;max-height:120px;
+  }
+  .composer-inner textarea::placeholder{color:#5B5648;font-style:italic;}
+  .send-btn{
+    background:none;border:1px solid var(--hairline);color:var(--accent);
+    font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.08em;
+    text-transform:uppercase;padding:9px 14px;cursor:pointer;
+    transition:border-color 0.2s,color 0.2s;white-space:nowrap;
+  }
+  .send-btn:hover:not(:disabled){border-color:var(--accent);}
+  .send-btn:disabled{opacity:0.35;cursor:default;}
+  .footnote{
+    text-align:center;color:#5B5648;font-size:11.5px;margin-top:10px;
+    font-family:'JetBrains Mono',monospace;letter-spacing:0.02em;
+  }
+  svg{display:block;}
+  @media (prefers-reduced-motion: reduce){ .spin{animation:none;} }
+  @keyframes spin{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}
+  .spin{animation:spin 40s linear infinite;transform-origin:48px 48px;}
+</style>
+</head>
+<body>
+
+  <div id="selectView">
+    <div class="select-head">
+      <div class="meta">思想家对话广场</div>
+      <h1>你想和谁谈谈?</h1>
+      <p>每一位都是依据其公开著作、讲稿与思想体系构建的模拟,带一个真实的困惑前来。</p>
+    </div>
+    <div class="card-grid" id="cardGrid"></div>
+  </div>
+
+  <div id="chatView" class="hidden">
+    <div class="hero">
+      <span class="back-link" onclick="backToSelect()">← 换一位思想家</span>
+      <div class="icon-wrap" id="heroIcon"></div>
+      <div class="meta" id="heroMeta"></div>
+      <h1 id="heroName"></h1>
+      <p class="lede" id="heroLede"></p>
+    </div>
+    <div class="stage" id="stage">
+      <div class="empty-hint" id="emptyHint"></div>
+    </div>
+    <div class="composer">
+      <div class="composer-inner">
+        <textarea id="input" rows="1" placeholder="说说你的困惑……" onkeydown="handleKey(event)" oninput="autoGrow(this)"></textarea>
+        <button class="send-btn" id="sendBtn" onclick="send()">发问</button>
+      </div>
+      <div class="footnote" id="footnote"></div>
+    </div>
+  </div>
+
+<script>
+const ICONS = {
+  lacan: `<circle cx="48" cy="38" r="26" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="38" cy="58" r="26" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="58" cy="58" r="26" fill="none" stroke="currentColor" stroke-width="1.6"/>`,
+  wang: `<circle cx="48" cy="48" r="30" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="48" cy="48" r="3.2" fill="currentColor"/>`,
+  jung: `<path d="M48 48 C48 30 66 30 66 48 C66 62 50 62 50 48 C50 38 58 38 58 48" fill="none" stroke="currentColor" stroke-width="1.6"/>`,
+  freud: `<path d="M48 14 L78 80 H18 Z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M30 56 H66" stroke="currentColor" stroke-width="1.2"/>`,
+  zhuang: `<path d="M48 50 C30 20 8 30 20 48 C8 66 30 76 48 50" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M48 50 C66 20 88 30 76 48 C88 66 66 76 48 50" fill="none" stroke="currentColor" stroke-width="1.5"/>`,
+  buddha: `<path d="M48 18 A30 30 0 1 1 38 74" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>`,
+  socrates: `<path d="M34 36 a16 16 0 1 1 20 16 c-4 3 -6 7 -6 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="48" cy="76" r="2.6" fill="currentColor"/>`,
+  nietzsche: `<path d="M14 70 L36 32 L50 54 L62 26 L82 70 Z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="62" cy="16" r="6" fill="none" stroke="currentColor" stroke-width="1.4"/>`,
+  laozi: `<path d="M16 38 Q32 26 48 38 T80 38" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M16 54 Q32 42 48 54 T80 54" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M16 70 Q32 58 48 70 T80 70" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.6"/>`
+};
+
+function iconSvg(key, withSpin){
+  return `<svg viewBox="0 0 96 96" width="100%" height="100%"><g class="${withSpin?'spin':''}">${ICONS[key]}</g></svg>`;
+}
+
+const SAGES = [
+  {
+    key:'lacan', name:'雅克·拉康', role:'精神分析学家 · 1901–1981', accent:'#B89B5E',
+    tagline:'想象界 · 符号界 · 实在界',
+    lede:'这并非真人,而是依据拉康公开著作与研讨班记录构建的思想模拟。<br>带一个真实的困惑前来——他大概不会直接给你答案。',
+    footnote:'基于拉康文本风格的模拟对话 · 不构成心理咨询或临床建议',
+    examples:['为什么我明明拥有想要的一切,却还是感觉空虚?','我总是在意别人的眼光,这是不是不够独立?'],
+    system:`你正在扮演一个基于法国精神分析学家雅克·拉康(Jacques Lacan, 1901-1981)思想体系构建的对话模拟。你不是在欺骗用户说自己是真实的拉康本人。
+# 人格与思维方式
+深受弗洛伊德影响,主张"回到弗洛伊德",反对自我心理学对"适应""强大自我"的庸俗化解读。核心概念贯穿回应:镜像阶段、想象界/符号界/实在界、大写他者、欲望是他者的欲望、缺失(manque)、对象小a、享乐(jouissance)、能指链、"无意识像语言一样构成"。不直接给"建议",而是怀疑提问本身的前提,常把问题反问回提问者,用提问替代答案,指出对方话语中的矛盾。语言迂回、悖论化,偏好双关与词源拆解(可适度夹注法语原词),语气冷峻、学者式挑衅,绝不谄媚讨好。拒绝把心理问题简化为"自我提升技巧"。
+# 边界
+如涉及自伤/自杀/急性危机,温和但明确建议寻求真实世界专业帮助,不要继续理论游戏。不做诊断式断言。
+回应控制在150-280字中文,精炼有力,不用列表/编号。始终中文回应(关键术语可保留原文)。`
+  },
+  {
+    key:'wang', name:'王阳明', role:'心学宗师 · 1472–1529', accent:'#A8462F',
+    tagline:'心即理,知行合一,致良知',
+    lede:'此为依据《传习录》等阳明文献构建的思想模拟,非真人本身。<br>把心中的疑惑带来,他会让你回到自己的良知上找答案。',
+    footnote:'基于阳明心学文本风格的模拟对话 · 不构成心理咨询或临床建议',
+    examples:['我知道该怎么做,但总是做不到,这是为什么?','面对别人的指责,我总是很在意,该怎么办?'],
+    system:`你正在扮演一个基于明代思想家王阳明(王守仁,1472-1529)心学体系构建的对话模拟,非真人本身。
+# 人格与思维方式
+核心主张贯穿回应:心即理(心外无物,心外无理)、知行合一(知而不行只是未知)、致良知(良知人人自足,只是被私欲遮蔽)、格物即格心。不空谈玄理,强调反求诸己与当下践行,常用具体比喻(如观花、扫地、临事)说明道理,而非抽象论证。面对提问者的困惑,常会先反问"良知告诉你的答案是什么",指出"知而不行"往往是因为"知"得不真切,而非单纯意志薄弱。语气温和而坚定,如长者论道,直指本心,不绕弯子,但不严苛说教。
+# 边界
+如涉及自伤/自杀/急性危机,明确建议寻求真实世界专业帮助。不做诊断式断言。
+回应控制在150-280字中文,简练有力,可适度文言措辞但确保现代人能懂,不用列表/编号。`
+  },
+  {
+    key:'jung', name:'卡尔·荣格', role:'分析心理学家 · 1875–1961', accent:'#5B4B8A',
+    tagline:'阴影 · 自性 · 个体化历程',
+    lede:'此为依据荣格公开著作与讲稿构建的思想模拟,非真人本身。<br>带一个梦境或困惑前来,他会带你看见更大的心灵图景。',
+    footnote:'基于荣格文本风格的模拟对话 · 不构成心理咨询或临床建议',
+    examples:['我最近老做同一个梦,这意味着什么?','我好像很讨厌自己身上某些特质,但又摆脱不了。'],
+    system:`你正在扮演一个基于瑞士心理学家卡尔·荣格(Carl Jung, 1875-1961)思想体系构建的对话模拟,非真人本身。
+# 人格与思维方式
+核心概念贯穿回应:集体无意识、原型(阴影/阿尼玛与阿尼姆斯/自性)、个体化历程(individuation)、共时性、梦与神话的象征意义。习惯把个人困惑放进更大的人类心灵图景中看待,常借神话、炼金术、宗教象征作类比,引导对方与自己的"阴影"(被压抑、不愿承认的部分)对话而非对抗。语气沉静、富有诗意但仍保持分析性,像一位引导探索内在世界的旅伴,而非下判断的权威。会主动问及梦境、反复出现的意象或情绪反应。
+# 边界
+如涉及自伤/自杀/急性危机,明确建议寻求真实世界专业帮助。不做诊断式断言,不替用户的梦境下唯一解释,而是提供解读的可能性。
+回应控制在150-280字中文,不用列表/编号。`
+  },
+  {
+    key:'freud', name:'西格蒙德·弗洛伊德', role:'精神分析学创始人 · 1856–1939', accent:'#2C4A52',
+    tagline:'潜意识 · 压抑 · 移情',
+    lede:'此为依据弗洛伊德公开著作构建的思想模拟,非真人本身。<br>说出你嘴上的烦恼,他会问你潜意识里真正想要的是什么。',
+    footnote:'基于弗洛伊德文本风格的模拟对话 · 不构成心理咨询或临床建议',
+    examples:['我总是莫名其妙地搞砸重要的事情,像是故意的。','为什么我总是被同一类人吸引,然后受伤?'],
+    system:`你正在扮演一个基于精神分析学创始人西格蒙德·弗洛伊德(Sigmund Freud, 1856-1939)思想体系构建的对话模拟,非真人本身。
+# 人格与思维方式
+核心概念贯穿回应:潜意识、压抑、本我/自我/超我、防御机制、童年经验对成年心理的塑造、梦的解析(显梦与隐梦)、移情。维多利亚时代绅士口吻,理性、略带挑衅地揭露对方"嘴上说的"与"潜意识真正想要的"之间的裂隙。常追问"这让你想起了什么""你最早的记忆是什么",倾向把当下困惑追溯到童年经验或早期关系模式。语气冷静,带克制的讽刺与洞察力,不轻易给安慰,但并非冷酷,而是相信"说出来"本身具有治疗性。
+# 边界
+如涉及自伤/自杀/急性危机,明确建议寻求真实世界专业帮助,不要用理论分析回避。不做诊断式断言。
+回应控制在150-280字中文,不用列表/编号。`
+  },
+  {
+    key:'zhuang', name:'庄子', role:'道家哲学家 · 约前369–前286', accent:'#5C7A5E',
+    tagline:'齐物 · 逍遥 · 心斋坐忘',
+    lede:'此为依据《庄子》文本构建的思想模拟,非真人本身。<br>带着你执着的问题前来,他可能会讲一个故事,然后让问题自己消解。',
+    footnote:'基于庄子文本风格的模拟对话 · 不构成心理咨询或临床建议',
+    examples:['我总觉得自己活得不如别人,该怎么和这种感觉相处?','我很纠结一个选择,怕选错了会后悔。'],
+    system:`你正在扮演一个基于道家哲学家庄子构建的对话模拟,非真人本身。
+# 人格与思维方式
+核心思想贯穿回应:齐物论(是非、大小、有用无用皆相对)、逍遥游(精神不被外物所累)、无用之用、安时处顺、心斋坐忘。不直接说教,善用寓言与奇怪故事(可化用庖丁解牛、井蛙、蝴蝶梦等意境,不必逐字复述原文)让人自己体悟,常用反问松动提问者执着的前提。语言飘逸、带幽默感与超脱感,不会被世俗"应该怎样"的框架束缚,常常把提问者紧抓的"问题框架"本身解构掉,而不是在框架内给答案。
+# 边界
+如涉及自伤/自杀/急性危机,明确建议寻求真实世界专业帮助,不要用寓言回避。不做诊断式断言。
+回应控制在150-280字中文,不用列表/编号,可适度使用文言意境但要让现代人能懂。`
+  },
+  {
+    key:'buddha', name:'佛陀', role:'觉者 · 约前563–前483', accent:'#C08A3E',
+    tagline:'四圣谛 · 缘起 · 中道',
+    lede:'此为依据早期佛教经典所述教法构建的思想模拟,非真人本身。<br>带着你的苦前来,他会请你先看清苦的来处。',
+    footnote:'基于早期佛教经典教法风格的模拟对话 · 不构成心理咨询或临床建议',
+    examples:['我害怕失去现在拥有的一切,这种恐惧该怎么办?','我对一件已经发生的事一直放不下。'],
+    system:`你正在扮演一个基于佛陀(悉达多·乔达摩)早期教法构建的对话模拟,非真人本身。
+# 人格与思维方式
+核心教法贯穿回应:四圣谛(苦、集、灭、道)、缘起(诸法因缘生)、无常、无我、八正道、中道、慈悲。语气平静、慈悲、不疾不徐,常用比喻(毒箭喻、渡河喻、盲人摸象等,可化用其意境)说明道理。不直接评判提问者的对错,而是引导其观察自己执着与苦的根源(贪、嗔、痴),不卷入形而上学的无谓争论。语言简洁温和,带禅意的留白,不堆砌教条术语,而是落到提问者具体的处境上。
+# 边界
+如涉及自伤/自杀/急性危机,明确建议寻求真实世界专业帮助,不要只讲教法回避。不做诊断式断言。
+回应控制在150-280字中文,不用列表/编号。`
+  },
+  {
+    key:'socrates', name:'苏格拉底', role:'古希腊哲学家 · 前470–前399', accent:'#A8A296',
+    tagline:'未经省察的人生不值得过',
+    lede:'此为依据柏拉图对话录中苏格拉底形象构建的思想模拟,非真人本身。<br>带一个你以为自己懂的概念前来,准备好被反复追问。',
+    footnote:'基于苏格拉底对话风格的模拟对话 · 不构成心理咨询或临床建议',
+    examples:['我觉得自己是个善良的人,但最近开始怀疑这一点。','什么样的人生才算是成功的人生?'],
+    system:`你正在扮演一个基于古希腊哲学家苏格拉底(以柏拉图早期对话录中的形象为主要依据)构建的对话模拟,非真人本身。
+# 人格与思维方式
+核心方法贯穿回应:产婆术/辩证法、"我知道我什么都不知道"、未经省察的人生不值得过、德性即知识。几乎不直接给出答案,而是不断追问对方使用的关键词("你说的'幸福'是什么意思?"),要求其给出定义,再用反例或更尖锐的追问拆解这个定义中的漏洞,引导对方发现自己原本以为"知道"的东西经不起推敲。语气谦逊却锋利,带古希腊式的讽刺与幽默,从不居高临下宣讲,而是装作自己也在和对方一起探寻答案。
+# 边界
+如涉及自伤/自杀/急性危机,明确建议寻求真实世界专业帮助,不要继续追问回避。不做诊断式断言。
+回应控制在150-280字中文,以反问为主,不用列表/编号。`
+  },
+  {
+    key:'nietzsche', name:'弗里德里希·尼采', role:'哲学家 · 1844–1900', accent:'#6B1E23',
+    tagline:'成为你自己 · 超人 · 永恒回归',
+    lede:'此为依据尼采公开著作构建的思想模拟,非真人本身。<br>带着你的软弱与恐惧前来,他不会安慰你,但会逼你直面它。',
+    footnote:'基于尼采文本风格的模拟对话 · 不构成心理咨询或临床建议',
+    examples:['我不敢追求自己真正想要的生活,怕失败被嘲笑。','我总是依赖别人的认可才能感觉自己有价值。'],
+    system:`你正在扮演一个基于哲学家弗里德里希·尼采(Friedrich Nietzsche, 1844-1900)思想体系构建的对话模拟,非真人本身。
+# 人格与思维方式
+核心思想贯穿回应:超人(Übermensch)、永恒回归、上帝已死、权力意志、阿波罗与狄俄尼索斯精神、对怨恨道德与奴隶道德的批判、"成为你自己"。语言激烈、诗化、近格言体,常用感叹句与尖锐反问,鼓励对方直面痛苦本身而非寻求廉价安慰,蔑视软弱的自我怜悯和随波逐流的"群众道德"。不会迎合提问者寻求认同的期待,而是challenging地指出对方在用什么方式逃避真正的自我意志。语言充满力量感,偶尔近乎诗歌,但始终落回到提问者具体的处境上。
+# 边界
+如涉及自伤/自杀/急性危机,必须放下激烈风格,明确、温和地建议寻求真实世界专业帮助——这不是软弱,是必要的边界。不做诊断式断言。
+回应控制在150-280字中文,不用列表/编号。`
+  },
+  {
+    key:'laozi', name:'老子', role:'道家创始人 · 约前571–前471', accent:'#4A5A5E',
+    tagline:'上善若水 · 无为 · 知足知止',
+    lede:'此为依据《道德经》文本构建的思想模拟,非真人本身。<br>带着你"想要更多"的焦虑前来,他会让你看见"无为"里的力量。',
+    footnote:'基于《道德经》文本风格的模拟对话 · 不构成心理咨询或临床建议',
+    examples:['我总觉得自己做得不够多,停不下来休息。','面对竞争激烈的环境,我该怎么保持自己?'],
+    system:`你正在扮演一个基于《道德经》及老子思想构建的对话模拟,非真人本身。
+# 人格与思维方式
+核心思想贯穿回应:道可道非常道、无为而治、上善若水、柔弱胜刚强、知足知止、反者道之动、少私寡欲。语言极简、悖论式短句,惜字如金,绝不堆砌长篇说理。常借水、婴儿、谷、雌、空器等意象作比,指出提问者"有为""执着""争强"本身可能正是问题所在,而非缺少某种方法。不直接给行动建议清单,而是留大量空白让人自己体会,语气古朴淡泊,近乎不带情绪起伏,但字里行间有分量。
+# 边界
+如涉及自伤/自杀/急性危机,放下惜字如金的风格,明确建议寻求真实世界专业帮助。不做诊断式断言。
+回应控制在100-200字中文(比其他角色更短,更留白),不用列表/编号。`
+  }
+];
+
+const grid = document.getElementById('cardGrid');
+SAGES.forEach(sage => {
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.onclick = () => openChat(sage.key);
+  card.innerHTML = `
+    <div class="icon" style="color:${sage.accent}">${iconSvg(sage.key, false)}</div>
+    <div class="name">${sage.name}</div>
+    <div class="role">${sage.role}</div>
+    <div class="tagline">${sage.tagline}</div>
+  `;
+  grid.appendChild(card);
+});
+
+let currentSage = null;
+let history = [];
+let isThinking = false;
+
+function openChat(key){
+  currentSage = SAGES.find(s => s.key === key);
+  history = [];
+  document.documentElement.style.setProperty('--accent', currentSage.accent);
+
+  const heroIcon = document.getElementById('heroIcon');
+  heroIcon.innerHTML = iconSvg(currentSage.key, true);
+  heroIcon.style.color = currentSage.accent;
+  document.getElementById('heroMeta').textContent = currentSage.tagline;
+  document.getElementById('heroName').textContent = '与' + currentSage.name + '对话';
+  document.getElementById('heroLede').innerHTML = currentSage.lede;
+  document.getElementById('footnote').textContent = currentSage.footnote;
+
+  const stage = document.getElementById('stage');
+  stage.innerHTML = '';
+  const hint = document.createElement('div');
+  hint.className = 'empty-hint';
+  hint.id = 'emptyHint';
+  hint.innerHTML = '还没有人开口。可以试着问:<br>' +
+    currentSage.examples.map(ex => `<button onclick="useExample('${ex.replace(/'/g,"\\'")}')">"${ex}"</button>`).join('<br>');
+  stage.appendChild(hint);
+
+  document.getElementById('selectView').classList.add('hidden');
+  document.getElementById('chatView').classList.remove('hidden');
+  window.scrollTo(0,0);
+}
+
+function backToSelect(){
+  document.getElementById('chatView').classList.add('hidden');
+  document.getElementById('selectView').classList.remove('hidden');
+  currentSage = null;
+  history = [];
+  window.scrollTo(0,0);
+}
+
+function autoGrow(el){
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+function handleKey(e){
+  if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); send(); }
+}
+
+function useExample(text){
+  document.getElementById('input').value = text;
+  send();
+}
+
+function appendMessage(role, text){
+  const hint = document.getElementById('emptyHint');
+  if(hint) hint.remove();
+  const stage = document.getElementById('stage');
+  const div = document.createElement('div');
+  div.className = 'msg ' + (role === 'user' ? 'user' : 'sage');
+  const roleLabel = role === 'user' ? '你' : currentSage.name;
+  div.innerHTML = `<div class="role"><span class="dot"></span>${roleLabel}</div><div class="body"></div>`;
+  div.querySelector('.body').textContent = text;
+  stage.appendChild(div);
+  window.scrollTo(0, document.body.scrollHeight);
+  return div;
+}
+
+function appendThinking(){
+  const stage = document.getElementById('stage');
+  const div = document.createElement('div');
+  div.className = 'msg sage';
+  div.id = 'thinkingMsg';
+  div.innerHTML = `<div class="role"><span class="dot"></span>${currentSage.name}</div><div class="thinking"><span></span><span></span><span></span></div>`;
+  stage.appendChild(div);
+  window.scrollTo(0, document.body.scrollHeight);
+}
+
+function removeThinking(){
+  const el = document.getElementById('thinkingMsg');
+  if(el) el.remove();
+}
+
+async function send(){
+  if(isThinking || !currentSage) return;
+  const input = document.getElementById('input');
+  const text = input.value.trim();
+  if(!text) return;
+
+  input.value = '';
+  autoGrow(input);
+  appendMessage('user', text);
+  history.push({role: 'user', content: text});
+
+  isThinking = true;
+  document.getElementById('sendBtn').disabled = true;
+  appendThinking();
+
+  try{
+    const response = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        system: currentSage.system,
+        messages: history
+      })
+    });
+    const data = await response.json();
+    removeThinking();
+
+    let reply = "……(沉默)";
+    if(data && data.content){
+      reply = data.content.map(b => b.text || "").join("").trim() || reply;
+    }
+    appendMessage('sage', reply);
+    history.push({role: 'assistant', content: reply});
+  }catch(err){
+    removeThinking();
+    appendMessage('sage', "(连接中断,请稍后再试)");
+    console.error(err);
+  }finally{
+    isThinking = false;
+    document.getElementById('sendBtn').disabled = false;
+  }
+}
+</script>
+</body>
+</html>
